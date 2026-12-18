@@ -286,7 +286,8 @@ function showTeam(){
   $('dSubmit').textContent = MODE === 'solo' ? 'Finish decisions and open the market 🏪' : 'Finish decisions and get our code';
   $('mWait').classList.toggle('hidden', ST.stage !== 'wait');
   $('mPaste').classList.toggle('hidden', MODE === 'solo' || (!decide && ST.stage !== 'wait'));
-  $('rTitle').textContent = decide ? 'Teacher already ran the market for this month?' : `Result code for month ${ST.month}`;
+  $('rTitle').textContent = decide ? 'Teacher already ran the market for this month?' : `📥 Paste your result code for month ${ST.month}`;
+  $('mPaste').classList.toggle('hot', ST.stage === 'wait');
   $('rHelp').textContent = decide ? `Paste your result code for month ${ST.month} here. If the teacher did not get your decisions in time, you sold nothing.` : 'The teacher posts it in the group chat. Copy only the code next to your team.';
   $('mLeave').textContent = MODE === 'solo' ? 'End this practice game' : 'Leave this game on this laptop';
   $('mResult').classList.toggle('hidden', !(ST.stage === 'result' || ST.stage === 'final'));
@@ -454,7 +455,22 @@ function soloRank(){
 }
 $('dCopy').onclick = e => copyText(ST.sub.code, e.target);
 $('dEdit').onclick = () => { ST.stage = 'decide'; ST.sub = null; saveT(); showTeam(); };
+/* a result code is applied as soon as it is pasted: in the box, or anywhere on the team page */
+let applying = false;
+$('rCode').addEventListener('input', () => { if (findCodes(G, $('rCode').value, 'R', RES_N).length) $('rApply').click(); });
+document.addEventListener('paste', e => {
+  if (MODE !== 'team' || $('team').classList.contains('hidden') || !(ST.stage === 'wait' || ST.stage === 'decide')) return;
+  if (e.target === $('rCode') || (e.target.matches && e.target.matches('input, textarea'))) return;
+  const t = (e.clipboardData || window.clipboardData).getData('text');
+  if (!findCodes(G, t, 'R', RES_N).length) return;
+  e.preventDefault(); $('rCode').value = t; $('mPaste').scrollIntoView({behavior:'smooth', block:'center'}); $('rApply').click();
+});
 $('rApply').onclick = async () => {
+  if (applying) return;
+  applying = true;
+  try { await applyResult(); } finally { applying = false; }
+};
+async function applyResult(){
   const all = findCodes(G, $('rCode').value, 'R', RES_N), r = all.find(x => x.team === TM);
   if (!r){ $('rErr').textContent = all.length ? 'This code is for another team. Copy the code next to your team name.' : 'This is not a result code. Check that you copied the whole code (it starts with R).'; return; }
   if (r.vals[0] < ST.month || (r.vals[0] === ST.month && (ST.stage === 'result' || ST.stage === 'final'))){ $('rErr').textContent = `This code is for month ${r.vals[0]}, which you already finished.`; return; }
@@ -471,7 +487,7 @@ $('rApply').onclick = async () => {
     shops:[{n:'Your shop', ic:'⭐', col:TEAM_COL[0], me:true, share:mine * inside}, {n:'Other shops', ic:'🏪', col:'#1f5fbf', share:(1 - mine) * inside}]});
   if (ST.stage === 'final') await finaleFor();
   showTeam(); $('mResult').scrollIntoView({behavior:'smooth'});
-};
+}
 
 /* ---------- results ---------- */
 function drawResult(){
