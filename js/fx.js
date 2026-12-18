@@ -59,7 +59,9 @@ const FX = (() => {
     return new Promise(res => {
       let done = false, t = null;
       const fin = () => { if (done) return; done = true; clearTimeout(t); document.removeEventListener('keydown', key); close(); res(); };
-      const key = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fin(); } };
+      const key = e => { if (e.key === 'Escape' || ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('[data-fx-keep]')))){ e.preventDefault(); b.dataset.how = e.key === 'Escape' ? 'skip' : 'go'; fin(); } };
+      b.querySelectorAll('.fx-skip').forEach(x => x.addEventListener('click', () => { b.dataset.how = 'skip'; }));
+      b.querySelectorAll('[data-fx-go]').forEach(x => x.addEventListener('click', () => { b.dataset.how = 'go'; }));
       b.querySelectorAll('.fx-skip,[data-fx-go]').forEach(x => x.onclick = fin);
       document.addEventListener('keydown', key);
       if (auto) t = setTimeout(fin, auto);
@@ -75,6 +77,7 @@ const FX = (() => {
     const b = open('fx-' + sn, `<div class="fx-card" role="dialog" aria-label="Month ${o.m}: ${esc(ev.t)}">
         <div class="cal"><div class="ctop">Month ${o.m} of ${o.months}</div><div class="cname">${CAL[o.cal]}</div><div class="cseason">${SEASON_IC[sn]} ${sn[0].toUpperCase() + sn.slice(1)}${sTxt}</div></div>
         <div class="evc"><div class="eic">${ev.ic}</div><h2>${esc(ev.t)}</h2><p>${esc(ev.d)}</p></div>
+        ${o.extra || ''}
         <button class="btn big" type="button" data-fx-go>${esc(o.btn || 'Let’s plan this month →')}</button></div>`);
     const parts = b.querySelector('.fx-parts');
     particles(parts, sn, 14);

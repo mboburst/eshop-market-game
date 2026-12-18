@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 
@@ -259,10 +259,34 @@
   <div style="padding:6px 0 30px"><button class="btn warn" id="mLeave">Leave this game on this laptop</button></div>
 </section>
 
+<div id="tmMini" class="tmmini hidden" role="timer" aria-label="Planning timer">
+  <div class="tmm-main"><span class="tmm-st">Time left to plan</span><b class="tmm-cd num">00:00</b><span class="tmm-swl">⏱ spent <b class="tmm-sw num">00:00</b></span></div>
+  <div class="tmm-btns">
+    <button type="button" class="btn" data-tm="big" title="Show the timer on the projector">⛶ Projector</button>
+    <button type="button" class="btn" data-tm="pause">⏸ Pause</button>
+    <button type="button" class="btn" data-tm="plus" title="Add one minute">+1 min</button>
+  </div>
+</div>
+<div id="tmBig" class="tmbig hidden" role="timer" aria-label="Planning timer on the projector">
+  <button type="button" class="fx-skip" data-tm="small">Minimise ✕</button>
+  <p class="tmb-m"></p>
+  <p class="tmb-st">Time left to plan</p>
+  <div class="tmb-cd num">00:00</div>
+  <div class="tmb-bar" aria-hidden="true"><i></i></div>
+  <p class="tmb-swl">⏱ Time spent: <b class="tmb-sw num">00:00</b></p>
+  <p class="tmb-ready"></p>
+  <div class="tmb-btns">
+    <button type="button" class="btn" data-tm="pause">⏸ Pause</button>
+    <button type="button" class="btn" data-tm="minus">−1 min</button>
+    <button type="button" class="btn" data-tm="plus">+1 min</button>
+    <button type="button" class="btn" data-tm="restart">↺ Restart</button>
+    <button type="button" class="btn" data-tm="close">Stop the timer</button>
+  </div>
+</div>
 <div id="fx" class="hidden" aria-live="polite"></div>
 
-<script src="js/model.js?v=8"></script>
-<script src="js/fx.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/model.js?v=9"></script>
+<script src="js/fx.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

@@ -94,7 +94,7 @@ const shopIc = id => id[0] === 'b' ? BOTS[+id.slice(1)].ic : '👥';
 const allIds = () => Object.keys(TS.teams).map(t => 't' + t).concat(TS.bots.map((_, i) => 'b' + i));
 const stateOf = id => id[0] === 'b' ? TS.bots[+id.slice(1)] : TS.teams[+id.slice(1)];
 const colOf = id => id[0] === 'b' ? TEAM_COL[8 + +id.slice(1)] : TEAM_COL[+id.slice(1) - 1];
-function startNext(){ TS.month++; TS.decs = {}; TS.stage = 'collect'; }
+function startNext(){ TS.month++; TS.decs = {}; TS.stage = 'collect'; if (TS.tm && TS.tm.m !== TS.month) TS.tm = null; }
 function addCodes(text){
   const g = TS.g, found = findCodes(g, text, 'D', DEC_N);
   let ok = 0, wrong = 0;
@@ -127,7 +127,8 @@ function drawTeacher(){
   const ev = EV[TS.plan[showM - 1]] || EV[0];
   $('tNews').innerHTML = final ? `<span class="nic">🏆</span><h2>The game is over</h2><p>Every team can see its final score and report card. The ranking is below.</p>`
     : `<span class="nic">${ev.ic}</span><h2>${TS.stage === 'done' ? 'Next: ' : ''}${esc(monthLbl(g, showM))}: ${esc(ev.t)}</h2><p>${esc(ev.d)}</p><button class="btn" id="tIntro" type="button">▶ Show on projector</button>`;
-  const ib = $('tIntro'); if (ib) ib.onclick = () => FX.intro({cal:calOf(g, showM), m:showM, months:g.months, ev, season:seasonF(g, showM), btn:'Start planning →'});
+  const ib = $('tIntro'); if (ib) ib.onclick = () => projector(showM, ev);
+  drawTimer();
   $('tCollect').classList.toggle('hidden', final);
   $('tCollectTitle').textContent = `${CAL[calOf(g, showM)]} – month ${showM}: collect decision codes`;
   $('tRunRow').classList.toggle('hidden', TS.stage !== 'collect');
@@ -143,6 +144,77 @@ function drawTeacher(){
   if (final) drawTFinal();
   drawTPlan(); drawDetails(); drawStand(); drawAllCodes();
 }
+/* ---------- projector: month intro + planning timer (countdown) + stopwatch (time spent) ---------- */
+const TMIN = [3, 5, 10, 15, 20, 30];
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const tmEl = () => TS && TS.tm ? TS.tm.acc + (TS.tm.run ? Date.now() - TS.tm.run : 0) : 0;
+let tmTick = null, tmBeeped = false;
+async function projector(m, ev){
+  const g = TS.g, cur = TS.tm && TS.tm.m === m, mins = TS.tmin || 10;
+  const extra = cur ? `<p class="fx-tmnote">⏳ Planning timer is running: ${mmss(TS.tm.dur - tmEl())} left</p>`
+    : `<div class="fx-tm" data-fx-keep><span>Planning time</span><div class="fx-tmb">${TMIN.map(n => `<button type="button" data-tmin="${n}" class="${n === mins ? 'on' : ''}">${n} min</button>`).join('')}<button type="button" data-tmin="0" class="${mins === 0 ? 'on' : ''}">No timer</button></div></div>`;
+  let pick = mins;
+  const p = FX.intro({cal:calOf(g, m), m, months:g.months, ev, season:seasonF(g, m), btn:cur ? 'Show the timer →' : 'Start planning →', extra});
+  const fx = $('fx'); delete fx.dataset.how;
+  fx.querySelectorAll('[data-tmin]').forEach(b => b.onclick = () => { pick = +b.dataset.tmin; fx.querySelectorAll('[data-tmin]').forEach(x => x.classList.toggle('on', x === b)); });
+  await p;
+  if (fx.dataset.how !== 'go') return;
+  if (!cur){
+    TS.tmin = pick;
+    if (!pick){ TS.tm = null; saveTS(); drawTimer(); return; }
+    TS.tm = {m, dur:pick * 60000, acc:0, run:Date.now()}; tmBeeped = false; saveTS();
+  }
+  drawTimer(); tmBig(true);
+}
+function tmStop(){ if (TS && TS.tm && TS.tm.run){ TS.tm.acc = tmEl(); TS.tm.run = null; } }
+function drawTimer(){
+  const on = !!(TS && TS.tm) && tUnlocked && !$('teacher').classList.contains('hidden');
+  $('tmMini').classList.toggle('hidden', !on || !$('tmBig').classList.contains('hidden'));
+  if (!on){ $('tmBig').classList.add('hidden'); clearInterval(tmTick); tmTick = null; return; }
+  if (!tmTick) tmTick = setInterval(tmPaint, 250);
+  tmPaint();
+}
+function tmPaint(){
+  if (!TS || !TS.tm || $('teacher').classList.contains('hidden')){ drawTimer(); return; }
+  const T = TS.tm, el = tmEl(), left = T.dur - el, over = left < 0, done = !!TS.hist[T.m];
+  const cd = over ? '+' + mmss(-left) : mmss(left), sw = mmss(el);
+  const ready = TS.stage === 'collect' && TS.month === T.m ? Object.keys(TS.decs).length : 0, nt = TS.g.nt, pct = Math.min(100, 100 * el / T.dur);
+  const state = done ? 'Market closed' : !T.run ? 'Paused' : over ? 'Time is up!' : left < 60000 ? 'Last minute!' : 'Time left to plan';
+  [['tmMini', 'tmm'], ['tmBig', 'tmb']].forEach(([id, p]) => {
+    const box = $(id); box.classList.toggle('over', over && !done); box.classList.toggle('low', !over && left < 60000 && !done); box.classList.toggle('paused', !T.run);
+    box.querySelector(`.${p}-cd`).textContent = cd;
+    box.querySelector(`.${p}-sw`).textContent = sw;
+    box.querySelector(`.${p}-st`).textContent = state;
+    const r = box.querySelector(`.${p}-ready`); if (r) r.textContent = done ? `Planning took ${sw}` : `${ready} of ${nt} teams sent their codes`;
+    const bar = box.querySelector(`.${p}-bar i`); if (bar) bar.style.width = pct + '%';
+    box.querySelectorAll('[data-tm="pause"]').forEach(b => { b.textContent = T.run ? '⏸ Pause' : '▶ Resume'; b.disabled = done; });
+  });
+  $('tmBig').querySelector('.tmb-m').textContent = `${monthLbl(TS.g, T.m)} · ${(EV[TS.plan[T.m - 1]] || EV[0]).t}`;
+  if (over && !tmBeeped && T.run && !done){ tmBeeped = true; beep(); }
+}
+function tmBig(show){ $('tmBig').classList.toggle('hidden', !show); document.body.style.overflow = show ? 'hidden' : ''; drawTimer(); }
+function beep(){
+  try { const A = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .35, .7].forEach(t => { const o = A.createOscillator(), v = A.createGain(); o.frequency.value = 880; o.connect(v); v.connect(A.destination);
+      v.gain.setValueAtTime(.0001, A.currentTime + t); v.gain.exponentialRampToValueAtTime(.3, A.currentTime + t + .02); v.gain.exponentialRampToValueAtTime(.0001, A.currentTime + t + .28);
+      o.start(A.currentTime + t); o.stop(A.currentTime + t + .3); });
+    setTimeout(() => A.close(), 1500);
+  } catch(e){}
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tm]'); if (!b || !TS || !TS.tm) return;
+  const T = TS.tm, a = b.dataset.tm;
+  if (a === 'pause'){ if (T.run) tmStop(); else T.run = Date.now(); }
+  else if (a === 'plus') T.dur += 60000;
+  else if (a === 'minus') T.dur = Math.max(60000, T.dur - 60000);
+  else if (a === 'restart'){ T.acc = 0; T.run = Date.now(); tmBeeped = false; }
+  else if (a === 'big') return tmBig(true);
+  else if (a === 'small') return tmBig(false);
+  else if (a === 'close'){ TS.tm = null; saveTS(); tmBig(false); return; }
+  if (T.dur - tmEl() >= 0) tmBeeped = false;
+  saveTS(); tmPaint();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tmBig').classList.contains('hidden')) tmBig(false); });
 function drawTPlan(){
   const g = TS.g, locked = TS.stage === 'final' ? g.months : TS.stage === 'done' ? TS.month + 1 : TS.month;
   $('tPlan').innerHTML = TS.plan.map((v, i) => { const m = i + 1, cur = (TS.stage === 'done' ? TS.month + 1 : TS.month) === m && TS.stage !== 'final';
@@ -156,7 +228,8 @@ function drawResults(){
   $('tStat').innerHTML = `<div><span>Online orders, all shops</span><b class="num" data-cnt="${R.online}">0</b></div>
     <div><span>Bought in supermarkets instead</span><b class="num" data-cnt="${R.outsidePct}" data-fmt="pct">0</b></div>
     <div><span>Average online price</span><b class="num">${zl2(R.avgP || g.ref)}</b></div>
-    <div><span>Teams in the market</span><b class="num">${R.codes.filter(c => !c.missed).length} of ${g.nt}</b></div>`;
+    <div><span>Teams in the market</span><b class="num">${R.codes.filter(c => !c.missed).length} of ${g.nt}</b></div>`
+    + (R.time ? `<div><span>⏱ Planning time</span><b class="num">${mmss(R.time)}</b></div>` : '');
   const rows = R.rows.slice().sort((a, b) => b.share - a.share), mx = Math.max(1, ...rows.map(r => r.share));
   $('tRace').innerHTML = rows.map(r => `<div class="rc"><span>${esc(r.n)}</span><span class="tr"><i data-w="${Math.max(2, 100 * r.share / mx)}%" style="background:${r.col}">${r.ic || ''}</i></span><span class="num">${r.share}%</span></div>`).join('');
   $('tCodes').innerHTML = R.codes.map(c => `<li><b>${esc(TS.names[c.team - 1])}</b><span class="code">${group(c.code)}${c.missed ? ' <span class="mute small">(no decisions: zero sales)</span>' : ''}</span><button class="btn" data-copy="${c.code}">Copy</button></li>`).join('');
@@ -234,7 +307,9 @@ $('tRun').onclick = async () => {
     else TS.bots[+x.id.slice(1)] = o.S;
     rows.push({id:x.id, n:shopName(x.id), ic:shopIc(x.id), col:colOf(x.id), d:x.d, online:o.online, share:mk.online ? Math.round(100 * o.online / mk.online) : 0, profit:o.S.last.profit});
   });
-  TS.hist[m] = {ev:evId, online:mk.online, outsidePct:mk.outsidePct, avgP:mk.avgP, codes, rows};
+  const spent = TS.tm && TS.tm.m === m ? (tmStop(), tmEl()) : 0;
+  TS.hist[m] = {ev:evId, online:mk.online, outsidePct:mk.outsidePct, avgP:mk.avgP, codes, rows, time:spent};
+  if (!$('tmBig').classList.contains('hidden')) tmBig(false);
   TS.lastRun = m;
   TS.stage = last ? 'final' : 'done';
   saveTS();
