@@ -1,0 +1,267 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food e-shop market game</title>
+<meta name="description" content="A classroom business simulation: teams run competing online food shops, choose suppliers, prices, ads, staff and investments, and learn how a business can be managed better.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body>
+
+<header class="wrap top">
+  <button class="brand" id="brand" type="button" aria-label="Back to start"><span class="logo" aria-hidden="true">🛒</span><h1>Food e-shop market game</h1></button>
+  <span class="role" id="roleLbl">Start</span>
+</header>
+
+<!-- ================= HOME ================= -->
+<section class="wrap" id="home">
+  <div class="hero">
+    <div>
+      <h2>Run an online food shop. Beat the market.</h2>
+      <p>Choose suppliers, set prices, hire people, advertise and invest – month by month. Every decision shows up in your profit.</p>
+    </div>
+    <div class="scene" aria-hidden="true">
+      <span class="coin" style="left:44%;top:30%">🪙</span><span class="coin" style="left:56%;top:24%;animation-delay:1s">💶</span><span class="coin" style="left:50%;top:34%;animation-delay:2s">🪙</span>
+      <span class="shop">🏪</span><span class="cust">🚶</span><span class="cust" style="animation-delay:-2.5s">🚶‍♀️</span>
+      <div class="road"></div><span class="van">🚚</span><span class="van b">🚐</span>
+    </div>
+  </div>
+  <div class="home3">
+    <div class="panel">
+      <div class="ic" aria-hidden="true">🎮</div>
+      <h2>Practice alone</h2>
+      <p>Play on one screen against up to three computer shops. Best way to learn the rules before class.</p>
+      <button class="btn main" id="goSolo">Start practice</button>
+      <button class="btn hidden" id="goSoloCont">Continue my practice game</button>
+    </div>
+    <div class="panel">
+      <div class="ic" aria-hidden="true">🧑‍🏫</div>
+      <h2>I am the teacher</h2>
+      <p>Set up the market, choose the months and scenarios, send each team its private link, collect codes and run the market.</p>
+      <button class="btn main" id="goTeacher">Open the market screen</button>
+    </div>
+    <div class="panel">
+      <div class="ic" aria-hidden="true">👩‍💻</div>
+      <h2>We are a team</h2>
+      <p>Open the private link from your teacher, or paste it here:</p>
+      <input type="text" id="joinCode" placeholder="Paste your team link" aria-label="Team link">
+      <p class="bad small" id="joinErr" style="margin:0"></p>
+      <button class="btn main" id="joinBtn">Join the game</button>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h2>How the game works</h2>
+    <p>Every shop sells <b>the same product</b> online and competes for <b>the same customers</b>. Better price, delivery, quality or ads win customers from the other shops – but every choice costs money.</p>
+    <div class="steps">
+      <div><b>1 📰</b>Read the news of the month: Christmas rush, heat wave, price war…</div>
+      <div><b>2 🧮</b>Decide price, channels, ads, workers, suppliers and investments.</div>
+      <div><b>3 🏪</b>The market opens: customers choose between all the shops.</div>
+      <div><b>4 📊</b>See your profit, what went wrong and how to manage it better.</div>
+    </div>
+    <p class="mute small" style="margin:12px 0 0">The shop with the highest final score (cash − loan + value of stock) wins. At the end every shop gets a report card. All numbers are simple and invented for this game.</p>
+  </div>
+</section>
+
+<!-- ================= SETUP (teacher and practice) ================= -->
+<section class="wrap hidden" id="setup">
+  <div class="panel">
+    <h2><span class="n">1</span>The market</h2>
+    <div class="grid3">
+      <div class="f"><label for="sProd">Product (same for every shop)</label><select id="sProd"></select></div>
+      <div class="f" data-only="teacher"><label for="sNt">Number of student teams</label><select id="sNt"></select></div>
+      <div class="f"><label for="sBots">Computer shops in the market</label><select id="sBots"></select><small>FreshMart (balanced), BudgetBite (cheap), GreenBasket (premium).</small></div>
+      <div class="f"><label for="sCost">Unit cost from the regional distributor (zł)</label><input type="number" id="sCost" step="0.5" min="0.5"></div>
+      <div class="f"><label for="sRef">Normal market price per unit (zł)</label><input type="number" id="sRef" step="0.5" min="1"></div>
+      <div class="f"><label for="sPer">Units in one online order</label><input type="number" id="sPer" min="1" max="10"></div>
+      <div class="f"><label for="sSpoil">Unsold stock that spoils each month (%)</label><input type="number" id="sSpoil" min="0" max="90"></div>
+      <div class="f"><label for="sSize">Market size: orders per shop per month</label><input type="number" id="sSize" min="100" max="1500" step="50"></div>
+      <div class="f"><label for="sSens">How much customers care about price</label><select id="sSens"><option value="0">A little</option><option value="1" selected>Normal</option><option value="2">A lot</option></select></div>
+      <div class="f"><label for="sCash">Start cash per shop (zł)</label><input type="number" id="sCash" min="5000" step="5000"></div>
+      <div class="f"><label for="sWage">Monthly cost of one worker (zł)</label><input type="number" id="sWage" min="1000" step="100"></div>
+      <div class="f"><label class="tog" style="margin-top:22px"><input type="checkbox" id="sSeason" checked> Seasons change demand</label><small>December +25%, January −15%, summer −10%…</small></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="n">2</span>Months and scenarios</h2>
+    <div class="grid3">
+      <div class="f"><label for="sMonths">Months to play</label><select id="sMonths"></select></div>
+      <div class="f"><label for="sStart">First month of the game</label><select id="sStart"></select></div>
+    </div>
+    <h3>Quick plans</h3>
+    <div class="preset" id="sPresets"></div>
+    <h3>Scenario for each month</h3>
+    <p class="mute small" style="margin:0 0 8px">“🎲 Random” picks a surprise when the game is created. You can still change months that have not started during the game.</p>
+    <div class="planlist" id="sPlan"></div>
+    <details class="guide" style="margin-top:12px"><summary>What does each scenario do?</summary><div class="evlist" id="sEvList"></div></details>
+  </div>
+
+  <div class="panel" data-only="teacher">
+    <h2><span class="n">3</span>Teams</h2>
+    <h3 style="margin-top:0">Team names (only on your screen)</h3>
+    <div class="grid3" id="sNames"></div>
+    <h3>Your Microsoft Teams email (optional)</h3>
+    <div class="f"><input type="text" id="sEmail" placeholder="name@university.edu" autocomplete="off"><small>Students then get a “Send to teacher in Teams” button with their code already typed.</small></div>
+    <h3>Link of this page</h3>
+    <div class="f"><input type="text" id="sBase"><small>Team links are this address plus a private part.</small></div>
+  </div>
+  <div class="btnrow" style="padding-bottom:30px">
+    <button class="btn main big" id="sGo">Create the game</button>
+    <button class="btn" id="sBack">Back</button>
+  </div>
+</section>
+
+<!-- ================= TEACHER ================= -->
+<section class="wrap hidden" id="teacher">
+  <div id="tLock" class="panel" style="max-width:460px">
+    <h2>Teacher code</h2>
+    <p style="margin:0 0 8px">Enter the teacher code to open the market screen.</p>
+    <input type="password" id="tPin" inputmode="numeric" autocomplete="off" aria-label="Teacher code" style="max-width:220px">
+    <p class="bad" id="tPinErr" style="margin:8px 0 0"></p>
+    <button class="btn main" id="tPinGo" style="margin-top:10px">Open</button>
+  </div>
+
+  <div id="tPlay" class="hidden">
+    <details class="panel" id="tLinksBox">
+      <summary style="cursor:pointer;font-weight:800;font-size:19px">Team links – send each team only its own link</summary>
+      <table class="links" id="linkTbl" style="margin-top:10px"></table>
+      <p class="mute small" style="margin:8px 0 0">Send each link in a private chat. A team that loses its link can get it again from you.</p>
+    </details>
+    <div class="news" id="tNews"></div>
+    <div class="panel" id="tCollect">
+      <h2 id="tCollectTitle"></h2>
+      <p style="margin:0 0 8px">Teams send you their decision code. Paste all codes here (one or many at once).</p>
+      <textarea id="tPaste" placeholder="Paste decision codes here" aria-label="Decision codes"></textarea>
+      <div class="btnrow" style="margin-top:10px"><button class="btn" id="tAdd">Add codes</button></div>
+      <p class="bad" id="tErr" style="margin:8px 0 0"></p>
+      <div class="chips" id="tChips"></div>
+      <div id="tRunRow">
+        <button class="btn main big" id="tRun">Run the market 🏪</button>
+        <p class="mute" id="tRunNote" style="margin:8px 0 0"></p>
+      </div>
+      <p class="mute hidden" id="tDoneNote" style="margin:4px 0 0">Teams that already planned the next month can send their codes now. Adding them starts the next month by itself.</p>
+    </div>
+    <div class="panel hidden" id="tResults">
+      <h2 id="tResTitle"></h2>
+      <div class="stat" id="tStat"></div>
+      <h3>Market share of online orders</h3>
+      <div class="race" id="tRace"></div>
+      <h3>Result codes – each team copies its own</h3>
+      <ul class="codes" id="tCodes"></ul>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" id="tCopyAll">Copy all codes (for the group chat)</button>
+        <button class="btn" id="tReplay">▶ Show the market animation</button>
+        <button class="btn main" id="tNext">Start next month →</button>
+      </div>
+    </div>
+    <div class="panel hidden" id="tFinal"></div>
+    <div class="panel">
+      <h2>Season plan</h2>
+      <p class="mute small" style="margin:0 0 8px">Months that teams have not seen yet can still be changed.</p>
+      <div class="planlist" id="tPlan"></div>
+    </div>
+    <div class="panel hidden" id="tAllCodesBox">
+      <h2>Result codes of all months</h2>
+      <p class="mute" style="margin:0 0 8px">For a team that is behind: give it the code for the month it is in.</p>
+      <button class="btn" id="tShowAll">Show codes of all months</button>
+      <div id="tAllCodes" class="hidden" style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <h2>For the discussion after the game</h2>
+      <div class="btnrow"><button class="btn" id="tShowDetails">Show all decisions</button><button class="btn" id="tShowStand">Show standings</button></div>
+      <div id="tStand" class="hidden scroll" style="margin-top:12px"></div>
+      <div id="tDetails" class="hidden scroll" style="margin-top:12px"></div>
+    </div>
+    <div style="padding-bottom:30px"><button class="btn warn" id="tReset">Delete this game</button></div>
+  </div>
+</section>
+
+<!-- ================= TEAM / PRACTICE ================= -->
+<section class="wrap hidden" id="team">
+  <p id="noSave" class="warnbox hidden">This browser does not save the game. Do not close or reload this page.</p>
+  <div class="dash" id="dash"></div>
+  <div class="news" id="mNews"></div>
+  <div id="mResult" class="hidden"></div>
+
+  <form id="dForm" onsubmit="return false">
+  <fieldset id="dSet">
+    <div class="cols">
+      <div class="panel">
+        <h2><span class="n">1</span>Price and sales channels</h2>
+        <div class="row"><label for="dPrice">Price per unit (zł)</label><div class="step"><button type="button" data-st="price" data-d="-0.5" aria-label="Lower price">−</button><input type="number" id="dPrice" data-k="price" step="0.5" min="0.5"><button type="button" data-st="price" data-d="0.5" aria-label="Raise price">+</button></div><small id="hPrice"></small></div>
+        <div class="row"><span class="lab">Own online shop</span><span class="tog">Always open · 250 zł a month</span></div>
+        <div class="row"><span class="lab">Allegro marketplace</span><label class="tog"><input type="checkbox" data-k="alle"> Sell on Allegro</label><small>Many shoppers who compare prices. Fee 100 zł a month + 10% of Allegro sales.</small></div>
+        <div class="row"><span class="lab">B2B (shops and cafés)</span><label class="tog"><input type="checkbox" data-k="b2b"> Sell to shops and cafés</label><small id="hB2b"></small></div>
+        <div class="row"><label for="dB2bPrice">B2B price per unit (zł)</label><div class="step"><button type="button" data-st="b2bPrice" data-d="-0.5" aria-label="Lower B2B price">−</button><input type="number" id="dB2bPrice" data-k="b2bPrice" step="0.5" min="0.5"><button type="button" data-st="b2bPrice" data-d="0.5" aria-label="Raise B2B price">+</button></div></div>
+        <h3>Delivery to customers</h3>
+        <div class="row"><span class="lab">Who pays delivery?</span><div class="seg" data-seg="deliv"><button type="button" data-v="pay">Customer</button><button type="button" data-v="free99">Free from 99 zł</button><button type="button" data-v="free">Always free</button></div></div>
+        <div class="row"><span class="lab">How?</span><div class="seg" data-seg="carrier"><button type="button" data-v="courier">Courier 16 zł</button><button type="button" data-v="locker">Parcel locker 11 zł</button></div><small>Many Polish shoppers prefer parcel lockers. When delivery is free, you pay this cost.</small></div>
+        <div class="row"><span class="lab">Packaging</span><label class="tog"><input type="checkbox" data-k="eco"> Eco-friendly packaging</label><small>+1 zł per order. +5% customers in your shop, reputation grows a little.</small></div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="n">2</span>Advertising this month</h2>
+        <div class="row"><label for="dAdG">Google Ads (zł)</label><div class="step"><button type="button" data-st="adG" data-d="-250" aria-label="Less Google Ads">−</button><input type="number" id="dAdG" data-k="adG" step="250" min="0"><button type="button" data-st="adG" data-d="250" aria-label="More Google Ads">+</button></div><small>Brings customers to your own shop.</small></div>
+        <div class="row"><label for="dAdS">Instagram / TikTok ads (zł)</label><div class="step"><button type="button" data-st="adS" data-d="-250" aria-label="Less social ads">−</button><input type="number" id="dAdS" data-k="adS" step="250" min="0"><button type="button" data-st="adS" data-d="250" aria-label="More social ads">+</button></div><small>Brings customers to your own shop.</small></div>
+        <div class="row"><label for="dAdA">Allegro Ads (zł)</label><div class="step"><button type="button" data-st="adA" data-d="-250" aria-label="Less Allegro Ads">−</button><input type="number" id="dAdA" data-k="adA" step="250" min="0"><button type="button" data-st="adA" data-d="250" aria-label="More Allegro Ads">+</button></div><small>Works only if you sell on Allegro.</small></div>
+        <p class="mute small" style="margin:4px 0 0">The first złoty of ads works best. Each extra 1,000 zł brings fewer new customers.</p>
+        <h2 style="margin-top:18px"><span class="n">3</span>People</h2>
+        <div class="row"><label for="dEmp">Workers</label><div class="step"><button type="button" data-st="emp" data-d="-1" aria-label="Fewer workers">−</button><input type="number" id="dEmp" data-k="emp" step="1" min="1" max="12"><button type="button" data-st="emp" data-d="1" aria-label="More workers">+</button></div><small id="hEmp"></small></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">4</span>Suppliers and stock</h2>
+      <div class="infobox" id="stockInfo"></div>
+      <p class="warnbox" style="margin:0 0 12px">🚚 Each supplier you order from sends its own delivery van – and you pay for every van. Delivery is free only if you have <b>signed a delivery agreement</b> with that supplier (or own a van).</p>
+      <div class="sups" id="supCards"></div>
+      <div class="supsum" id="supSum"></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">5</span>Investments and money</h2>
+      <div class="inv" id="invCards"></div>
+      <h3>Bank loan</h3>
+      <div class="row"><span class="lab">Loan 20,000 zł</span><div class="seg" data-seg="loan"><button type="button" data-v="none">No change</button><button type="button" data-v="take">Take a loan</button><button type="button" data-v="repay">Pay back the loan</button></div><small>Interest 1.5% a month (overdraft costs 3%). The loan is subtracted from your final score.</small></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">6</span>Your plan for this month</h2>
+      <div class="plan" id="plan"></div>
+      <div id="planWarn"></div>
+      <div style="margin-top:14px"><button type="button" class="btn main big" id="dSubmit">Finish decisions</button></div>
+    </div>
+  </fieldset>
+  </form>
+
+  <div class="panel hidden" id="mWait">
+    <h2>Send this code to your teacher</h2>
+    <div class="codebox" id="dCode"></div>
+    <div class="btnrow">
+      <a class="btn main hidden" id="dTeams" target="_blank" rel="noopener">Send to teacher in Teams</a>
+      <button class="btn" id="dCopy">Copy our code</button>
+      <button class="btn" id="dEdit">Change our decisions</button>
+    </div>
+    <p class="mute" style="margin:10px 0 0">Next: wait until the teacher runs the market, then paste your result code below.</p>
+  </div>
+  <div class="panel hidden" id="mPaste">
+    <h2 id="rTitle">Paste your result code</h2>
+    <p class="mute" id="rHelp" style="margin:0 0 8px"></p>
+    <input type="text" id="rCode" placeholder="Result code for your team (starts with R)" aria-label="Result code">
+    <p class="bad" id="rErr" style="margin:8px 0 0"></p>
+    <button class="btn main" id="rApply" style="margin-top:10px">Show our results</button>
+  </div>
+  <div style="padding:6px 0 30px"><button class="btn warn" id="mLeave">Leave this game on this laptop</button></div>
+</section>
+
+<div id="fx" class="hidden" aria-live="polite"></div>
+
+<script src="js/model.js?v=7"></script>
+<script src="js/fx.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+</body>
+</html>
